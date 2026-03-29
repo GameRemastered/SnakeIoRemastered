@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Jungle Snake - Uar Hutan Tropis</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(145deg, #0f3b1a 0%, #1a5c2a 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', 'Poppins', system-ui, sans-serif;
+            padding: 20px;
+            position: relative;
+        }
+
+        /* Dekorasi daun dan cahaya */
+        body::before {
+            content: "🌿🍃🌱🍂🍃🌿";
+            position: fixed;
+            bottom: 10px;
+            left: 0;
+            right: 0;
+            font-size: 3rem;
+            text-align: center;
+            opacity: 0.15;
+            pointer-events: none;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+
+        .game-wrapper {
+            background: rgba(20, 45, 20, 0.65);
+            backdrop-filter: blur(10px);
+            border-radius: 60px;
+            padding: 20px;
+            box-shadow: 0 25px 45px rgba(0,0,0,0.4), inset 0 1px 2px rgba(255,245,180,0.3);
+            border: 1px solid #8bb56a;
+            position: relative;
+            z-index: 1;
+        }
+
+        .game-container {
+            text-align: center;
+        }
+
+        /* Header stats - elegan */
+        .stats-panel {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            background: #1e3a1ccc;
+            backdrop-filter: blur(8px);
+            padding: 10px 18px;
+            border-radius: 50px;
+            margin-bottom: 18px;
+            border: 1px solid #b1d48b;
+        }
+
+        .stat-card {
+            background: #0f2a0c;
+            padding: 5px 14px;
+            border-radius: 40px;
+            color: #f9efc0;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.9rem;
+            box-shadow: inset 0 1px 2px #6f9e4a, 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .player-name {
+            background: #4c7a35;
+            padding: 5px 18px;
+            border-radius: 40px;
+            color: #fff3cf;
+            font-weight: bold;
+            font-size: 0.9rem;
+            text-shadow: 0 1px 1px #1f3a0e;
+        }
+
+        .settings-btn {
+            background: #7a5a38;
+            border: none;
+            width: 42px;
+            height: 42px;
+            border-radius: 50px;
+            font-size: 1.3rem;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #4a2e1a;
+            transition: 0.05s;
+            color: #fff0b5;
+        }
+
+        .settings-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #4a2e1a;
+        }
+
+        /* Canvas */
+        canvas {
+            background: #1f491f;
+            border-radius: 28px;
+            box-shadow: 0 12px 28px rgba(0,0,0,0.5), inset 0 0 0 3px #b6d48b;
+            display: block;
+            margin: 0 auto;
+            width: 100%;
+            height: auto;
+            max-width: 550px;
+            cursor: pointer;
+        }
+
+        /* Tombol kontrol dengan desain ⬆️ ⬅️ ⬇️ ➡️ dan tengah kosong */
+        .controls {
+            margin-top: 24px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .dpad-special {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .mid-row {
+            display: flex;
+            gap: 25px;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .ctrl-btn {
+            background: #2f4d28;
+            border: none;
+            width: 80px;
+            height: 80px;
+            border-radius: 60px;
+            font-size: 2.8rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 7px 0 #153010;
+            transition: 0.04s linear;
+            color: #ffefb0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: manipulation;
+        }
+
+        .ctrl-btn:active {
+            transform: translateY(5px);
+            box-shadow: 0 2px 0 #153010;
+        }
+
+        .center-void {
+            width: 80px;
+            height: 80px;
+            background: rgba(45, 70, 35, 0.5);
+            border-radius: 60px;
+            backdrop-filter: blur(4px);
+            box-shadow: inset 0 0 8px #cce6aa, 0 2px 6px rgba(0,0,0,0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            opacity: 0.7;
+            color: #cbdfa0;
+        }
+
+        footer {
+            margin-top: 18px;
+            font-size: 0.7rem;
+            color: #d4f0b0;
+            text-align: center;
+            text-shadow: 0 1px 1px #1a4a0a;
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(10, 30, 5, 0.92);
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            visibility: hidden;
+            opacity: 0;
+            transition: 0.2s;
+        }
+
+        .modal-overlay.active {
+            visibility: visible;
+            opacity: 1;
+        }
+
+        .modal-content {
+            background: #fff7e8;
+            width: 90%;
+            max-width: 380px;
+            border-radius: 56px;
+            padding: 26px 22px;
+            text-align: center;
+            box-shadow: 0 30px 45px rgba(0,0,0,0.4);
+            border: 2px solid #dbb45c;
+        }
+
+        .modal-content h2 {
+            color: #3d752a;
+            font-size: 1.8rem;
+            margin-bottom: 12px;
+        }
+
+        .modal-content input {
+            width: 100%;
+            padding: 12px;
+            border-radius: 50px;
+            border: 2px solid #b8c97a;
+            font-size: 1rem;
+            margin: 12px 0;
+            text-align: center;
+            background: #fffcf0;
+        }
+
+        .modal-content button {
+            background: #6e994b;
+            border: none;
+            padding: 10px 28px;
+            border-radius: 50px;
+            font-weight: bold;
+            font-size: 1rem;
+            color: white;
+            cursor: pointer;
+            transition: 0.1s;
+        }
+
+        .info-modal {
+            background: #2a4820;
+            color: #fdf3cf;
+        }
+
+        .info-modal p {
+            margin: 12px 0;
+            line-height: 1.45;
+            font-size: 0.9rem;
+        }
+
+        .close-info {
+            background: #c9943e;
+            margin-top: 12px;
+        }
+
+        @media (max-width: 550px) {
+            .ctrl-btn {
+                width: 65px;
+                height: 65px;
+                font-size: 2.2rem;
+            }
+            .center-void {
+                width: 65px;
+                height: 65px;
+                font-size: 1.3rem;
+            }
+            .mid-row {
+                gap: 18px;
+            }
+            .stat-card {
+                font-size: 0.75rem;
+                padding: 3px 10px;
+            }
+        }
+
+        @media (max-width: 450px) {
+            .ctrl-btn {
+                width: 55px;
+                height: 55px;
+                font-size: 1.8rem;
+            }
+            .center-void {
+                width: 55px;
+                height: 55px;
+            }
+            .mid-row {
+                gap: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="game-wrapper">
+    <div class="game-container">
+        <div class="stats-panel">
+            <div class="player-name" id="playerNameDisplay">🌿 Pemain</div>
+            <div class="stat-card"><span>🍎</span> <span id="scoreValue">0</span></div>
+            <div class="stat-card"><span>🏆</span> <span id="maxScoreValue">0</span></div>
+            <div class="stat-card"><span>⭐</span> Lv.<span id="levelValue">1</span></div>
+            <div class="stat-card"><span>✨</span> <span id="expValue">0</span>/<span id="expNeeded">100</span></div>
+            <button class="settings-btn" id="settingsBtn">⚙️</button>
+        </div>
+
+        <canvas id="gameCanvas" width="550" height="550"></canvas>
+
+        <!-- TOMBOL DENGAN DESAIN: ⬆️, ⬅️⚪➡️, ⬇️ -->
+        <div class="controls">
+            <div class="dpad-special">
+                <div class="mid-row">
+                    <button class="ctrl-btn" data-dir="up">⬆️</button>
+                </div>
+                <div class="mid-row">
+                    <button class="ctrl-btn" data-dir="left">⬅️</button>
+                    <div class="center-void">🌿</div>
+                    <button class="ctrl-btn" data-dir="right">➡️</button>
+                </div>
+                <div class="mid-row">
+                    <button class="ctrl-btn" data-dir="down">⬇️</button>
+                </div>
+            </div>
+        </div>
+        <footer>🐍 Gunakan tombol di atas atau keyboard (▲ ▼ ◀ ▶) | Makan apel untuk tumbuh</footer>
+    </div>
+</div>
+
+<!-- Modal nama awal -->
+<div id="nameModal" class="modal-overlay">
+    <div class="modal-content">
+        <h2>🌴 Hutan Tropis 🌴</h2>
+        <p style="color:#5e6e3a;">Masukkan nama penjelajah ular:</p>
+        <input type="text" id="playerNameInput" maxlength="20" placeholder="Nama ularmu..." autocomplete="off">
+        <button id="startNameBtn">Mulai Perjalanan</button>
+    </div>
+</div>
+
+<!-- Modal Info / Settings -->
+<div id="infoModal" class="modal-overlay">
+    <div class="modal-content info-modal">
+        <h2>⚙️ TENTANG HUTAN</h2>
+        <p>🐍 <strong>Jungle Snake</strong> — Ular penjelajah di hutan tropis yang rimbun. Makan apel merah untuk mendapatkan skor, EXP, dan naik level!</p>
+        <p>🎮 <strong>Cara bermain:</strong> Tekan tombol ⬆️ ⬅️ ⬇️ ➡️ di layar atau gunakan panah keyboard. Hindari menabrak tubuh sendiri atau dinding hutan!</p>
+        <p>🏆 <strong>Level & EXP:</strong> Setiap apel memberi EXP. Naik level akan membuat ular bergerak sedikit lebih cepat, tetap santai dan menantang.</p>
+        <p>✨ <strong>Creator:</strong> <span style="color:#ffda88;">@GameRemastered</span> | Desain hutan tropis ✨</p>
+        <button class="close-info" id="closeInfoBtn">Tutup</button>
+    </div>
+</div>
+
+<script>
+    // KONFIGURASI SNAKE - LEBIH SANTAI (kecepatan awal lebih lambat)
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    const GRID_SIZE = 20;
+    const CELL_SIZE = canvas.width / GRID_SIZE;
+    
+    let snake = [
+        {x: 10, y: 10},
+        {x: 9, y: 10},
+        {x: 8, y: 10},
+        {x: 7, y: 10}
+    ];
+    let direction = 'right';
+    let nextDirection = 'right';
+    let food = {x: 15, y: 10};
+    let score = 0;
+    let maxScore = 0;
+    let gameRunning = true;
+    
+    // Level & EXP - kecepatan lebih santai (baseSpeed 180)
+    let currentLevel = 1;
+    let currentExp = 0;
+    let expNeeded = 100;
+    let baseSpeed = 180;      // lebih lambat dari sebelumnya
+    let currentSpeed = 180;
+    
+    let playerName = "Petualang";
+    let gameInterval = null;
+    
+    // Load data dari localStorage
+    function loadLocalData() {
+        const savedMax = localStorage.getItem("jungleSnakeMaxScore");
+        if(savedMax !== null) maxScore = parseInt(savedMax) || 0;
+        document.getElementById("maxScoreValue").innerText = maxScore;
+        
+        const savedLevel = localStorage.getItem("jungleSnakeLevel");
+        if(savedLevel !== null) currentLevel = parseInt(savedLevel) || 1;
+        const savedExp = localStorage.getItem("jungleSnakeExp");
+        if(savedExp !== null) currentExp = parseInt(savedExp) || 0;
+        const savedName = localStorage.getItem("jungleSnakePlayerName");
+        if(savedName !== null) playerName = savedName;
+        
+        expNeeded = 100 + (currentLevel - 1) * 55;
+        document.getElementById("levelValue").innerText = currentLevel;
+        document.getElementById("expValue").innerText = currentExp;
+        document.getElementById("expNeeded").innerText = expNeeded;
+        document.getElementById("playerNameDisplay").innerHTML = `🌿 ${playerName}`;
+        
+        updateSpeedByLevel();
+    }
+    
+    function updateSpeedByLevel() {
+        // kecepatan berkurang sangat halus, minimal 100ms (masih nyaman)
+        let newSpeed = Math.max(100, baseSpeed - (currentLevel - 1) * 4);
+        currentSpeed = newSpeed;
+        if(gameRunning && gameInterval) {
+            clearInterval(gameInterval);
+            startGameLoop();
+        }
+    }
+    
+    function saveProgress() {
+        localStorage.setItem("jungleSnakeMaxScore", maxScore);
+        localStorage.setItem("jungleSnakeLevel", currentLevel);
+        localStorage.setItem("jungleSnakeExp", currentExp);
+        localStorage.setItem("jungleSnakePlayerName", playerName);
+    }
+    
+    function addExp(amount) {
+        currentExp += amount;
+        let leveledUp = false;
+        while(currentExp >= expNeeded) {
+            currentExp -= expNeeded;
+            currentLevel++;
+            expNeeded = 100 + (currentLevel - 1) * 55;
+            leveledUp = true;
+        }
+        if(leveledUp) {
+            updateSpeedByLevel();
+        }
+        document.getElementById("levelValue").innerText = currentLevel;
+        document.getElementById("expValue").innerText = currentExp;
+        document.getElementById("expNeeded").innerText = expNeeded;
+        saveProgress();
+    }
+    
+    function updateMaxScore() {
+        if(score > maxScore) {
+            maxScore = score;
+            document.getElementById("maxScoreValue").innerText = maxScore;
+            localStorage.setItem("jungleSnakeMaxScore", maxScore);
+        }
+    }
+    
+    function generateRandomFood() {
+        for(let i = 0; i < 2000; i++) {
+            const randX = Math.floor(Math.random() * GRID_SIZE);
+            const randY = Math.floor(Math.random() * GRID_SIZE);
+            if(!snake.some(segment => segment.x === randX && segment.y === randY)) {
+                food = {x: randX, y: randY};
+                return true;
+            }
+        }
+        for(let y = 0; y < GRID_SIZE; y++) {
+            for(let x = 0; x < GRID_SIZE; x++) {
+                if(!snake.some(s => s.x === x && s.y === y)) {
+                    food = {x, y};
+                    return true;
+                }
+            }
+        }
+        gameOver(true);
+        return false;
+    }
+    
+    function updateGame() {
+        if(!gameRunning) return;
+        
+        direction = nextDirection;
+        
+        let newHead = {...snake[0]};
+        switch(direction) {
+            case 'right': newHead.x++; break;
+            case 'left': newHead.x--; break;
+            case 'up': newHead.y--; break;
+            case 'down': newHead.y++; break;
+        }
+        
+        if(newHead.x < 0 || newHead.x >= GRID_SIZE || newHead.y < 0 || newHead.y >= GRID_SIZE) {
+            gameOver(false);
+            return;
+        }
+        
+        const willEat = (newHead.x === food.x && newHead.y === food.y);
+        
+        snake.unshift(newHead);
+        if(!willEat) {
+            snake.pop();
+        } else {
+            score++;
+            updateMaxScore();
+            document.getElementById("scoreValue").innerText = score;
+            let expGain = 18 + Math.floor(currentLevel * 1.0);
+            addExp(expGain);
+            const success = generateRandomFood();
+            if(!success) {
+                gameOver(true);
+                return;
+            }
+        }
+        
+        const head = snake[0];
+        if(snake.slice(1).some(segment => segment.x === head.x && segment.y === head.y)) {
+            gameOver(false);
+            return;
+        }
+        
+        drawGame();
+    }
+    
+    function gameOver(isWin = false) {
+        if(!gameRunning) return;
+        gameRunning = false;
+        if(gameInterval) {
+            clearInterval(gameInterval);
+            gameInterval = null;
+        }
+        
+        const message = isWin ? "✨ SELAMAT! Hutan memberkati kemenanganmu! ✨" : "🍃 GAME OVER! Ular tersesat...";
+        setTimeout(() => {
+            alert(`${message}\nSkor: ${score}\nLevel: ${currentLevel}\nEXP: ${currentExp}/${expNeeded}`);
+            resetGame();
+        }, 50);
+    }
+    
+    function resetGame() {
+        snake = [
+            {x: 10, y: 10},
+            {x: 9, y: 10},
+            {x: 8, y: 10},
+            {x: 7, y: 10}
+        ];
+        direction = 'right';
+        nextDirection = 'right';
+        score = 0;
+        gameRunning = true;
+        document.getElementById("scoreValue").innerText = score;
+        
+        const freeCells = [];
+        for(let i=0; i<GRID_SIZE; i++) {
+            for(let j=0; j<GRID_SIZE; j++) {
+                if(!snake.some(s => s.x === i && s.y === j)) freeCells.push({x:i, y:j});
+            }
+        }
+        if(freeCells.length > 0) {
+            food = freeCells[Math.floor(Math.random() * freeCells.length)];
+        } else {
+            food = {x:5, y:5};
+        }
+        
+        drawGame();
+        if(gameInterval) clearInterval(gameInterval);
+        startGameLoop();
+    }
+    
+    function drawGame() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        // Background hutan lebih detail
+        const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+        grad.addColorStop(0, '#2b5a1e');
+        grad.addColorStop(1, '#1d4516');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        
+        // Dekorasi grid dengan motif daun
+        ctx.strokeStyle = '#6f9e4d';
+        ctx.lineWidth = 0.6;
+        for(let i = 0; i <= GRID_SIZE; i++) {
+            ctx.beginPath();
+            ctx.moveTo(i * CELL_SIZE, 0);
+            ctx.lineTo(i * CELL_SIZE, canvas.height);
+            ctx.stroke();
+            ctx.moveTo(0, i * CELL_SIZE);
+            ctx.lineTo(canvas.width, i * CELL_SIZE);
+            ctx.stroke();
+        }
+        
+        // Draw ular dengan gradasi dan motif
+        for(let i=0; i<snake.length; i++) {
+            const seg = snake[i];
+            const gradBody = ctx.createRadialGradient(seg.x*CELL_SIZE+6, seg.y*CELL_SIZE+6, 3, seg.x*CELL_SIZE+12, seg.y*CELL_SIZE+12, 12);
+            gradBody.addColorStop(0, '#7bb845');
+            gradBody.addColorStop(1, '#407e2a');
+            ctx.fillStyle = gradBody;
+            ctx.fillRect(seg.x * CELL_SIZE + 1.5, seg.y * CELL_SIZE + 1.5, CELL_SIZE - 3, CELL_SIZE - 3);
+            
+            // pola sisik sederhana
+            if(i > 0) {
+                ctx.fillStyle = '#5b943a';
+                ctx.beginPath();
+                ctx.arc(seg.x * CELL_SIZE + CELL_SIZE/2, seg.y * CELL_SIZE + CELL_SIZE/2, 3, 0, Math.PI*2);
+                ctx.fill();
+            }
+            
+            // Mata pada kepala
+            if(i === 0) {
+                ctx.fillStyle = "#fffae6";
+                ctx.beginPath();
+                ctx.arc(seg.x * CELL_SIZE + CELL_SIZE-8, seg.y * CELL_SIZE + 8, 3.5, 0, Math.PI*2);
+                ctx.arc(seg.x * CELL_SIZE + 8, seg.y * CELL_SIZE + 8, 3.5, 0, Math.PI*2);
+                ctx.fill();
+                ctx.fillStyle = "#2d2b1a";
+                ctx.beginPath();
+                ctx.arc(seg.x * CELL_SIZE + CELL_SIZE-7.5, seg.y * CELL_SIZE + 7, 2, 0, Math.PI*2);
+                ctx.arc(seg.x * CELL_SIZE + 8.5, seg.y * CELL_SIZE + 7, 2, 0, Math.PI*2);
+                ctx.fill();
+                // lidah kecil
+                ctx.fillStyle = "#e07a3a";
+                ctx.beginPath();
+                ctx.moveTo(seg.x * CELL_SIZE + CELL_SIZE-3, seg.y * CELL_SIZE + 14);
+                ctx.lineTo(seg.x * CELL_SIZE + CELL_SIZE, seg.y * CELL_SIZE + 18);
+                ctx.lineTo(seg.x * CELL_SIZE + CELL_SIZE-6, seg.y * CELL_SIZE + 18);
+                ctx.fill();
+            }
+        }
+        
+        // Draw apel lebih detail
+        ctx.shadowBlur = 6;
+        ctx.fillStyle = '#e6532e';
+        ctx.beginPath();
+        ctx.ellipse(food.x * CELL_SIZE + CELL_SIZE/2, food.y * CELL_SIZE + CELL_SIZE/2, CELL_SIZE/2-3, CELL_SIZE/2-3, 0, 0, Math.PI*2);
+        ctx.fill();
+        ctx.fillStyle = '#7e4a1a';
+        ctx.fillRect(food.x * CELL_SIZE + CELL_SIZE/2-2.5, food.y * CELL_SIZE + 5, 5, 9);
+        ctx.fillStyle = '#8bc34a';
+        ctx.beginPath();
+        ctx.ellipse(food.x * CELL_SIZE + CELL_SIZE/2, food.y * CELL_SIZE + 5, 4, 6, 0.4, 0, Math.PI*2);
+        ctx.fill();
+        // highlight
+        ctx.fillStyle = "#fff1b0";
+        ctx.beginPath();
+        ctx.arc(food.x * CELL_SIZE + CELL_SIZE/2-3, food.y * CELL_SIZE + CELL_SIZE/2-3, 2, 0, Math.PI*2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        
+        // tambahan efek dedaunan
+        ctx.font = `${CELL_SIZE-8}px "Segoe UI"`;
+        ctx.fillStyle = "#dceda8";
+        ctx.globalAlpha = 0.25;
+        for(let i=0;i<6;i++) {
+            ctx.fillText("🍃", 15 + i*70, 30);
+        }
+        ctx.globalAlpha = 1;
+    }
+    
+    function startGameLoop() {
+        if(gameInterval) clearInterval(gameInterval);
+        gameInterval = setInterval(() => {
+            if(gameRunning) updateGame();
+        }, currentSpeed);
+    }
+    
+    function setDirectionSafe(newDir) {
+        if(!gameRunning) return;
+        const opposite = {
+            'up': 'down', 'down': 'up', 'left': 'right', 'right': 'left'
+        };
+        if(opposite[newDir] !== direction) {
+            nextDirection = newDir;
+        }
+    }
+    
+    // Modal nama awal
+    function initNameModal() {
+        const modal = document.getElementById('nameModal');
+        const input = document.getElementById('playerNameInput');
+        const startBtn = document.getElementById('startNameBtn');
+        
+        if(playerName && playerName !== "Petualang") {
+            modal.classList.remove('active');
+            loadLocalData();
+            drawGame();
+            startGameLoop();
+            return;
+        }
+        
+        modal.classList.add('active');
+        startBtn.onclick = () => {
+            let name = input.value.trim();
+            if(name === "") name = "Penjelajah Hutan";
+            playerName = name;
+            document.getElementById("playerNameDisplay").innerHTML = `🌿 ${playerName}`;
+            localStorage.setItem("jungleSnakePlayerName", playerName);
+            modal.classList.remove('active');
+            loadLocalData();
+            drawGame();
+            startGameLoop();
+        };
+        input.addEventListener('keypress', (e) => {
+            if(e.key === 'Enter') startBtn.click();
+        });
+    }
+    
+    function setupSettingsModal() {
+        const modal = document.getElementById('infoModal');
+        const settingsBtn = document.getElementById('settingsBtn');
+        const closeBtn = document.getElementById('closeInfoBtn');
+        
+        settingsBtn.addEventListener('click', () => {
+            modal.classList.add('active');
+        });
+        closeBtn.addEventListener('click', () => {
+            modal.classList.remove('active');
+        });
+        modal.addEventListener('click', (e) => {
+            if(e.target === modal) modal.classList.remove('active');
+        });
+    }
+    
+    function initDirectionalButtons() {
+        const btns = document.querySelectorAll('.ctrl-btn');
+        btns.forEach(btn => {
+            const dir = btn.getAttribute('data-dir');
+            const handlePress = (e) => {
+                e.preventDefault();
+                if(dir) setDirectionSafe(dir);
+            };
+            btn.addEventListener('click', handlePress);
+            btn.addEventListener('touchstart', handlePress, {passive: false});
+        });
+    }
+    
+    window.addEventListener('keydown', (e) => {
+        if(e.key.startsWith('Arrow')) {
+            e.preventDefault();
+            const keyMap = {
+                'ArrowUp': 'up', 'ArrowDown': 'down',
+                'ArrowLeft': 'left', 'ArrowRight': 'right'
+            };
+            const newDir = keyMap[e.key];
+            if(newDir) setDirectionSafe(newDir);
+        }
+    });
+    
+    function init() {
+        loadLocalData();
+        initNameModal();
+        setupSettingsModal();
+        initDirectionalButtons();
+        drawGame();
+        if(playerName !== "Petualang" && playerName !== "") {
+            startGameLoop();
+        }
+    }
+    
+    init();
+</script>
+</body>
+</html>
